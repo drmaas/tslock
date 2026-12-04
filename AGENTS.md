@@ -17,6 +17,7 @@ tslock/
 │   ├── 01-architecture.md    # monorepo structure, core abstractions, provider categories
 │   ├── 02-migration-from-shedlock.md  # ShedLock → TSLock migration (newcomers)
 │   ├── 03-comparison.md      # vs Redlock / BullMQ-style locks (newcomers)
+│   ├── design/               # proposals that are not adopted and are not specs
 │   ├── specs/                # 30 specs, including architecture hardening, verification follow-up, NestJS, and OpenTelemetry
 │   ├── plans/                # 30 implementation plans
 │   └── reviews/              # 31 reviews, including NestJS, OpenTelemetry, and the supplemental 24-middleware-code review
@@ -28,7 +29,7 @@ tslock/
 └── package.json              # root scripts and dev dependencies
 ```
 
-The `NN-` prefix on spec/plan/review files is a 2-digit number that matches across all three directories (e.g., `docs/specs/06-spanner.md`, `docs/plans/06-spanner.md`, `docs/reviews/06-spanner.md`). `docs/reviews/24-middleware-code.md` is the one supplemental review sharing the `24` prefix. User-facing numbered guides (`02-`, `03-`) live directly under `docs/` alongside vision/architecture.
+The `NN-` prefix on spec/plan/review files is a 2-digit number that matches across all three directories (e.g., `docs/specs/06-spanner.md`, `docs/plans/06-spanner.md`, `docs/reviews/06-spanner.md`). `docs/reviews/24-middleware-code.md` is the one supplemental review sharing the `24` prefix. User-facing numbered guides (`02-`, `03-`) live directly under `docs/` alongside vision/architecture. Files in `docs/design/` are proposals. They are not product commitments, and they are not specs, plans, or reviews.
 
 ## Read these first
 
@@ -187,4 +188,4 @@ CI runs `pnpm validate:lockfile` and `pnpm install --lockfile-only --frozen-lock
 - **No unrequested abstractions.** No interface with one implementation, no factory for one product, no config for a value that never changes.
 - **Shortest working diff wins** — but only after understanding the problem. Read the spec, plan, and review for the area you're touching first.
 - **Commit messages must reference an issue.** Every commit must include `#<NN>` or `Closes #<NN>` in the footer. Commits without an issue reference will be rejected.
-- **Specs, plans, and reviews in `docs/` are immutable once written.** New work gets new files (`docs/specs/<NN>-<name>.md`, etc.). Never edit, update, or backport changes into existing `docs/specs/`, `docs/plans/`, or `docs/reviews/`. The only exception is a user explicitly saying otherwise.
+- **Specs, plans, and reviews in `docs/` are immutable once written.** New work gets new files (`docs/specs/<NN>-<name>.md`, etc.). Never edit, update, or backport changes into existing `docs/specs/`, `docs/plans/`, or `docs/reviews/`. The only exception is a user explicitly saying otherwise. Files in `docs/design/` are proposals. They may be revised when a decision is picked, and they do not replace a new spec.

@@ -109,6 +109,8 @@ TSLock supports all 24 ShedLock providers. Each uses the canonical or most widel
 
 **Rationale:** Java distinguishes blocking (JDBC) from reactive (R2DBC) because JDBC blocks threads. Node.js SQL drivers are inherently async/non-blocking, so the JDBC/R2DBC distinction collapses into one provider. jOOQ (code-generation SQL DSL) maps to Kysely. Drizzle is a popular TS-native ORM with its own query builder, added as a third SQL option.
 
+Aurora DSQL is not one of these products and is not a `DatabaseProduct` value. A proposal for a separate package, and for optional DynamoDB hardening, is in [docs/design/dsql-and-dynamodb-hardening.md](./design/dsql-and-dynamodb-hardening.md). That note is not adopted.
+
 ### 6.2 Storage-Based Providers (8 — all use `StorageBasedLockProvider` insert-or-update pattern)
 
 | ShedLock Provider | Mechanism                                  | TS/JS Driver              | TSLock Package      |
