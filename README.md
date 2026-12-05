@@ -302,7 +302,7 @@ Use [`tslock-sdd`](./.opencode/skills/tslock-sdd/SKILL.md) or follow the equival
 ```
 tslock/
 ├── packages/        # @tslock/* packages (core, providers, middleware, otel, nestjs)
-├── docs/            # vision, architecture, migration/comparison guides, specs/plans/reviews
+├── docs/            # vision, architecture, migration/comparison guides, design notes, specs/plans/reviews
 ├── .changeset/      # changesets config
 ├── .github/         # CI workflow
 ├── AGENTS.md        # instructions for AI agents + contributor conventions
@@ -321,6 +321,7 @@ All design docs are in [`docs/`](./docs). Contributor workflow routing is docume
 | [`docs/02-migration-from-shedlock.md`](./docs/02-migration-from-shedlock.md) | ShedLock → TSLock migration guide                                                                                                                                                               |
 | [`docs/03-comparison.md`](./docs/03-comparison.md)                           | Comparison vs Redlock and BullMQ-style locks                                                                                                                                                    |
 | [`docs/failure-modes.md`](./docs/failure-modes.md)                           | Failure modes: when double-execution is possible                                                                                                                                                |
+| [`docs/design/`](./docs/design/)                                             | Proposals that are not yet adopted. See [Aurora DSQL and DynamoDB hardening](./docs/design/dsql-and-dynamodb-hardening.md) ([#214](https://github.com/drmaas/tslock/issues/214)).               |
 | [`docs/specs/`](./docs/specs/)                                               | Per-provider, middleware, NestJS, OpenTelemetry, architecture-hardening, build-policy, and verification-follow-up specifications (30 docs)                                                      |
 | [`docs/plans/`](./docs/plans/)                                               | Per-provider, middleware, NestJS, OpenTelemetry, architecture-hardening, build-policy, and verification-follow-up implementation plans (30 docs)                                                |
 | [`docs/reviews/`](./docs/reviews/)                                           | Independent reviews of each spec/plan combo, including NestJS, OpenTelemetry, architecture hardening, build policy, verification follow-up, and a supplemental middleware-code review (31 docs) |
