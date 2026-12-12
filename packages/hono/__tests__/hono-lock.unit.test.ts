@@ -122,18 +122,24 @@ describe('createHonoLock', () => {
 
   it('falls back to c.req.path when route pattern is a wildcard', async () => {
     const lp = createMockLockProvider(false);
+    const lockSpy = vi.spyOn(lp, 'lock');
     const tslock = createHonoLock({ lockProvider: lp });
     const app = new Hono();
     app.onError(() => new Response(null, { status: 500 }));
-    app.get('/api/users/*', tslock(), (c) => c.json({ ok: true }));
+    app.use('*', tslock(), async (_c, next) => {
+      await next();
+    });
+    app.get('/api/users/abc', (c) => c.json({ ok: true }));
 
     const res = await app.request('/api/users/abc');
 
     expect(res.status).toBe(503);
+    expect(lockSpy).toHaveBeenCalledWith(expect.objectContaining({ name: 'GET:/api/users/abc' }));
   });
 
   it('uses routePath when available for registered routes', async () => {
     const provider = new InMemoryLockProvider();
+    const lockSpy = vi.spyOn(provider, 'lock');
     const tslock = createHonoLock({ lockProvider: provider });
     const app = new Hono();
     app.get('/api/users/:id', tslock(), (c) => c.json({ ok: true }));
@@ -141,6 +147,7 @@ describe('createHonoLock', () => {
     const res = await app.request('/api/users/123');
 
     expect(res.status).toBe(200);
+    expect(lockSpy).toHaveBeenCalledWith(expect.objectContaining({ name: 'GET:/api/users/:id' }));
   });
 
   it('custom lockedStatus overrides global', async () => {
