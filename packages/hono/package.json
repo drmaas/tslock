@@ -34,7 +34,7 @@
     "@tslock/middleware-core": "workspace:^"
   },
   "peerDependencies": {
-    "hono": "^4.13.7"
+    "hono": "^4.13.7 || ^5.0.0"
   },
   "peerDependenciesMeta": {
     "hono": {
@@ -43,7 +43,7 @@
   },
   "devDependencies": {
     "@tslock/in-memory": "workspace:*",
-    "hono": "^4.13.7",
+    "hono": "^5.0.0",
     "tsup": "^9.0.0",
     "typescript": "^7.0.2",
     "vitest": "^5.0.3"

@@ -1,13 +1,18 @@
 import type { LockProvider } from '@tslock/core';
 import type { LockFailureResponse, MiddlewareConfig, RouteLockConfig } from '@tslock/middleware-core';
 import { createLockMiddlewareLifecycle, resolveMiddlewareConfig, snapshotRouteConfig } from '@tslock/middleware-core';
-import type { Context } from 'hono';
-import type { MiddlewareHandler } from 'hono/types';
+import type { Context, MiddlewareHandler } from 'hono';
+import { routePath } from 'hono/route';
 
 function getRoutePath(c: Context): string {
-  const req = c.req as Context['req'] & { routePath?: string };
-  if (req.routePath && req.routePath !== '/*') {
-    return req.routePath;
+  let registered: string;
+  try {
+    registered = routePath(c);
+  } catch {
+    return c.req.path;
+  }
+  if (registered && registered !== '/*' && registered !== '*') {
+    return registered;
   }
   return c.req.path;
 }
