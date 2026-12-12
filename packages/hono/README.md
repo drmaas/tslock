@@ -38,8 +38,8 @@ pnpm --filter @tslock/hono test:integration
 
 ## Requirements
 
-- Node.js >= 22
-- Peer: `hono`
+- Node.js >= 24 (Hono 5 requires Node.js >= 22.12)
+- Peer: `hono` ^5.0.0
 
 ## License
 

@@ -1,5 +1,7 @@
 import type { LockProvider, SimpleLock } from '@tslock/core';
+import { InMemoryLockProvider } from '@tslock/in-memory';
 import type { Context } from 'hono';
+import { Hono } from 'hono';
 import { describe, expect, it, vi } from 'vitest';
 import { createHonoLock } from '../src/index.js';
 
@@ -118,35 +120,27 @@ describe('createHonoLock', () => {
     expect(unlocked).toBe(true);
   });
 
-  it('falls back to c.req.path when routePath is /*', async () => {
+  it('falls back to c.req.path when route pattern is a wildcard', async () => {
     const lp = createMockLockProvider(false);
     const tslock = createHonoLock({ lockProvider: lp });
-    const middleware = tslock();
+    const app = new Hono();
+    app.onError(() => new Response(null, { status: 500 }));
+    app.get('/api/users/*', tslock(), (c) => c.json({ ok: true }));
 
-    const c = createMockContext('POST', '/api/users', '/*');
-    const next = vi.fn();
+    const res = await app.request('/api/users/abc');
 
-    await middleware(c as unknown as Context, next);
-
-    await vi.waitFor(
-      () => {
-        expect(c.json).toHaveBeenCalled();
-      },
-      { timeout: 2000 },
-    );
+    expect(res.status).toBe(503);
   });
 
   it('uses routePath when available for registered routes', async () => {
-    const lp = createMockLockProvider(true);
-    const tslock = createHonoLock({ lockProvider: lp });
-    const middleware = tslock();
+    const provider = new InMemoryLockProvider();
+    const tslock = createHonoLock({ lockProvider: provider });
+    const app = new Hono();
+    app.get('/api/users/:id', tslock(), (c) => c.json({ ok: true }));
 
-    const c = createMockContext('GET', '/api/users/123', '/api/users/:id');
-    const next = vi.fn();
+    const res = await app.request('/api/users/123');
 
-    await middleware(c as unknown as Context, next);
-
-    expect(next).toHaveBeenCalled();
+    expect(res.status).toBe(200);
   });
 
   it('custom lockedStatus overrides global', async () => {
