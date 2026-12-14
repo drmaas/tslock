@@ -53,6 +53,33 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
 
+  verify-hono-peer:
+    needs: lockfile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install with minimum hono peer (4.13.7)
+        run: |
+          npm install -g corepack@latest && corepack enable
+          node --input-type=module -e "
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const path = 'pnpm-workspace.yaml';
+          const text = readFileSync(path, 'utf8');
+          if (text.includes('\n  hono:')) {
+            throw new Error('hono override already committed; use a job-local override only');
+          }
+          writeFileSync(path, text.replace(/^overrides:\n/m, 'overrides:\n  hono: 4.13.7\n'));
+          "
+          pnpm install --no-frozen-lockfile
+        env:
+          CI: true
+      - run: pnpm build
+      - run: pnpm --filter @tslock/hono test
+      - run: pnpm --filter @tslock/hono test:integration
+
   integration:
     needs: lockfile
     runs-on: ubuntu-latest

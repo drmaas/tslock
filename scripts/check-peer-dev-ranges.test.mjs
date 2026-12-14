@@ -88,11 +88,12 @@ describe('peer and devDependency range intersection', () => {
     );
   });
 
-  it('accepts redis, ioredis, and koa devDependencies while keeping the older majors', () => {
+  it('accepts redis, ioredis, koa, and hono devDependencies while keeping the older majors', () => {
     const cases = [
       ['packages/redis/package.json', 'redis', ['^4.0.0', '^5.0.0', '^6.0.0']],
       ['packages/redis-ioredis/package.json', 'ioredis', ['^5.0.0', '^6.0.0']],
       ['packages/koa/package.json', 'koa', ['^2.0.0', '^3.0.0']],
+      ['packages/hono/package.json', 'hono', ['^4.13.7', '^5.0.0']],
     ];
     for (const [manifestPath, dependency, majors] of cases) {
       const manifest = JSON.parse(readFileSync(join(root, manifestPath), 'utf8'));
