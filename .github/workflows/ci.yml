@@ -55,25 +55,20 @@ jobs:
 
   verify-hono-peer:
     needs: lockfile
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [24, 26]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version-file: .nvmrc
+          node-version: ${{ matrix.node-version }}
       - name: Install with minimum hono peer (4.13.7)
-        run: |
-          npm install -g corepack@latest && corepack enable
-          node --input-type=module -e "
-          import { readFileSync, writeFileSync } from 'node:fs';
-          const path = 'pnpm-workspace.yaml';
-          const text = readFileSync(path, 'utf8');
-          if (text.includes('\n  hono:')) {
-            throw new Error('hono override already committed; use a job-local override only');
-          }
-          writeFileSync(path, text.replace(/^overrides:\n/m, 'overrides:\n  hono: 4.13.7\n'));
-          "
-          pnpm install --no-frozen-lockfile
+        run: npm install -g corepack@latest && corepack enable && node scripts/ci-install-minimum-hono-peer.mjs
         env:
           CI: true
       - run: pnpm build
