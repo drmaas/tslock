@@ -346,7 +346,7 @@ snapshots:
           expectedVersion: '20.0.0',
         },
         { overrideKey: 'adm-zip', name: 'adm-zip', range: undefined, expectedVersion: '0.6.1' },
-        { overrideKey: 'fast-xml-parser@', name: 'fast-xml-parser', range: undefined, expectedVersion: '5.11.1' },
+        { overrideKey: 'fast-xml-parser@', name: 'fast-xml-parser', range: undefined, expectedVersion: '5.12.1' },
         { overrideKey: 'qs@', name: 'qs', range: undefined, expectedVersion: '6.17.1' },
         { overrideKey: 'tar@', name: 'tar', range: undefined, expectedVersion: '7.5.22' },
         { overrideKey: 'undici@^6', name: 'undici', range: '^6', expectedVersion: '6.29.0' },
