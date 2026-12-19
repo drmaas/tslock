@@ -212,14 +212,18 @@ function formatVersion(parts) {
   return `${parts[0]}.${parts[1]}.${parts[2]}`;
 }
 
-const OVERRIDE_PIN = /^\d+\.\d+\.\d+$/;
+export const EXACT_PATCH_VERSION = /^\d+\.\d+\.\d+$/;
 
-export function assertOverridePin(version) {
+export function requireExactPatchVersion(version, label = 'version') {
   const pin = String(version).trim();
-  if (!OVERRIDE_PIN.test(pin)) {
-    throw new Error(`override version must be major.minor.patch, got: ${pin}`);
+  if (!EXACT_PATCH_VERSION.test(pin)) {
+    throw new Error(`${label} must be an exact major.minor.patch, got ${JSON.stringify(version)}`);
   }
   return pin;
+}
+
+export function assertOverridePin(version) {
+  return requireExactPatchVersion(version, 'override version');
 }
 
 export function minimumVersionForPeerRange(range) {
@@ -235,11 +239,13 @@ export function minimumVersionForPeerRange(range) {
     }
   }
   if (!lowest) return null;
-  return formatVersion(lowest);
+  const formatted = formatVersion(lowest);
+  if (!EXACT_PATCH_VERSION.test(formatted)) return null;
+  return formatted;
 }
 
 export function injectWorkspaceOverride(workspaceText, key, version) {
-  assertOverridePin(version);
+  const pin = assertOverridePin(version);
   const lfKeyLine = `\n  ${key}:`;
   const crlfKeyLine = `\r\n  ${key}:`;
   if (workspaceText.includes(lfKeyLine) || workspaceText.includes(crlfKeyLine)) {
@@ -252,7 +258,7 @@ export function injectWorkspaceOverride(workspaceText, key, version) {
   const markerAt = markerMatch.index;
   const markerLength = markerMatch[0].length;
   const lineEnding = markerMatch[0].includes('\r\n') ? '\r\n' : '\n';
-  return `${workspaceText.slice(0, markerAt + markerLength)}  ${key}: ${version}${lineEnding}${workspaceText.slice(markerAt + markerLength)}`;
+  return `${workspaceText.slice(0, markerAt + markerLength)}  ${key}: ${pin}${lineEnding}${workspaceText.slice(markerAt + markerLength)}`;
 }
 
 function versionInInterval(version, interval) {

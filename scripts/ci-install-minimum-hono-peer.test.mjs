@@ -43,13 +43,11 @@ describe('ci-install-minimum-hono-peer', () => {
   });
 
   it('assertResolvedHonoMatchesPin uses versionSatisfiesRange, not only string equality', () => {
-    assert.doesNotThrow(() => assertResolvedHonoMatchesPin('v4.13.7', '^4.13.7 || ^5.0.0', '4.13.7'));
+    const peerRange = readHonoPeerRange();
+    assert.doesNotThrow(() => assertResolvedHonoMatchesPin('v4.13.7', peerRange, '4.13.7'));
+    assert.throws(() => assertResolvedHonoMatchesPin('4.14.0', peerRange, '4.13.7'), /expected hono@4\.13\.7/);
     assert.throws(
-      () => assertResolvedHonoMatchesPin('4.14.0', '^4.13.7 || ^5.0.0', '4.13.7'),
-      /expected hono@4\.13\.7/,
-    );
-    assert.throws(
-      () => assertResolvedHonoMatchesPin('4.13.6', '^4.13.7 || ^5.0.0', '4.13.7'),
+      () => assertResolvedHonoMatchesPin('4.13.6', peerRange, '4.13.7'),
       /does not satisfy peerDependencies/,
     );
     assert.equal(versionSatisfiesRange('v4.13.7', '^4.13.7'), true);
@@ -89,11 +87,62 @@ describe('ci-install-minimum-hono-peer', () => {
     assert.match(workspaceText, new RegExp(`hono: ${expectedPin.replaceAll('.', '\\.')}`));
   });
 
+  it('computes hono pin from manifest peer range without overrides (^5.0.0 stub)', () => {
+    const workspace = 'packages:\n  - packages/*\noverrides:\n  typescript: 7.0.2\n';
+    const manifestOnlyV5 = JSON.stringify({
+      name: '@tslock/hono',
+      peerDependencies: { hono: '^5.0.0' },
+    });
+    const expectedPin = minimumVersionForPeerRange('^5.0.0');
+    assert.equal(expectedPin, '5.0.0');
+
+    const writes = [];
+    const execCalls = [];
+    let workspaceText = workspace;
+
+    const listJson = JSON.stringify([
+      {
+        name: '@tslock/hono',
+        devDependencies: { hono: { version: expectedPin } },
+      },
+    ]);
+
+    assert.doesNotThrow(() =>
+      runMinimumHonoPeerInstall({
+        workspacePath: '/tmp/pnpm-workspace.yaml',
+        skipInstall: true,
+        read: (path) => {
+          if (path === '/tmp/pnpm-workspace.yaml') return workspaceText;
+          if (path === honoManifestPath) return manifestOnlyV5;
+          throw new Error(`unexpected read ${path}`);
+        },
+        write: (path, content) => {
+          writes.push({ path, content });
+          workspaceText = content;
+        },
+        exec: (command) => {
+          execCalls.push(command);
+          if (command.startsWith('pnpm list')) return listJson;
+          throw new Error(`unexpected exec ${command}`);
+        },
+      }),
+    );
+
+    assert.equal(execCalls.length, 1);
+    assert.match(execCalls[0], /^pnpm list --filter @tslock\/hono/);
+    assert.equal(writes.length, 1);
+    assert.match(writes[0].content, /hono: 5\.0\.0/);
+    assert.doesNotMatch(writes[0].content, /hono: 4\.13\.7/);
+  });
+
   it('validates resolved hono with versionSatisfiesRange during install (exec stubbed)', () => {
     const workspace = 'packages:\n  - packages/*\noverrides:\n  typescript: 7.0.2\n';
     const writes = [];
     const execCalls = [];
     let workspaceText = workspace;
+    const peerRange = '^4.13.7 || ^5.0.0';
+    const honoPin = minimumVersionForPeerRange(peerRange);
+    assert.equal(honoPin, '4.13.7');
 
     const listJson = JSON.stringify([
       {
@@ -105,8 +154,8 @@ describe('ci-install-minimum-hono-peer', () => {
     assert.doesNotThrow(() =>
       runMinimumHonoPeerInstall({
         workspacePath: '/tmp/pnpm-workspace.yaml',
-        peerRangeOverride: '^4.13.7 || ^5.0.0',
-        honoPinOverride: '4.13.7',
+        peerRangeOverride: peerRange,
+        honoPinOverride: honoPin,
         skipInstall: true,
         read: (path) => {
           if (path === '/tmp/pnpm-workspace.yaml') return workspaceText;

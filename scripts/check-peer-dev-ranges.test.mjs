@@ -165,6 +165,7 @@ describe('peer and devDependency range intersection', () => {
         }
       } else {
         const computed = minimumVersionForPeerRange(peerRange);
+        assert.ok(computed, `${dependency} peer ${peerRange} has no computable minimum`);
         assert.equal(computed, '4.13.7');
         assert.equal(versionSatisfiesRange(computed, peerRange), true);
       }

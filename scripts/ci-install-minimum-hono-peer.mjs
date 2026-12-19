@@ -3,10 +3,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  assertOverridePin,
   injectWorkspaceOverride,
   minimumVersionForPeerRange,
   parseVersion,
+  requireExactPatchVersion,
   versionSatisfiesRange,
 } from './check-peer-dev-ranges.mjs';
 
@@ -33,7 +33,7 @@ export function computeHonoPin(peerRange) {
   if (pin === null) {
     throw new Error(`could not compute minimum hono version for peer range ${peerRange}`);
   }
-  return pin;
+  return requireExactPatchVersion(pin, 'computed hono pin');
 }
 
 export function parsePnpmListHonoVersion(listStdout) {
@@ -91,7 +91,8 @@ export function runMinimumHonoPeerInstall(options = {}) {
   } = options;
 
   const peerRange = peerRangeOverride ?? readHonoPeerRange(honoManifestPath, read);
-  const honoPin = honoPinOverride ? assertOverridePin(honoPinOverride) : computeHonoPin(peerRange);
+  const honoPin =
+    honoPinOverride !== undefined ? requireExactPatchVersion(honoPinOverride, 'hono pin') : computeHonoPin(peerRange);
 
   const text = read(workspacePath, 'utf8');
   if (text.includes('\n  hono:') || text.includes('\r\n  hono:')) {
@@ -121,7 +122,8 @@ export function runMinimumHonoPeerInstall(options = {}) {
 function parsePinArg(argv) {
   const flag = argv.find((arg) => arg.startsWith('--hono-pin='));
   if (!flag) return undefined;
-  return flag.slice('--hono-pin='.length);
+  const pin = flag.slice('--hono-pin='.length);
+  return requireExactPatchVersion(pin, '--hono-pin');
 }
 
 export function main(argv = process.argv.slice(2)) {
