@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
+  assertOverridePin,
   injectWorkspaceOverride,
   minimumVersionForPeerRange,
   parseVersion,
@@ -90,7 +91,7 @@ export function runMinimumHonoPeerInstall(options = {}) {
   } = options;
 
   const peerRange = peerRangeOverride ?? readHonoPeerRange(honoManifestPath, read);
-  const honoPin = honoPinOverride ?? computeHonoPin(peerRange);
+  const honoPin = honoPinOverride ? assertOverridePin(honoPinOverride) : computeHonoPin(peerRange);
 
   const text = read(workspacePath, 'utf8');
   if (text.includes('\n  hono:') || text.includes('\r\n  hono:')) {

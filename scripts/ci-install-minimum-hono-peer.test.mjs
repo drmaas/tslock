@@ -1,16 +1,28 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { versionSatisfiesRange } from './check-peer-dev-ranges.mjs';
+import { fileURLToPath } from 'node:url';
+import { minimumVersionForPeerRange, versionSatisfiesRange } from './check-peer-dev-ranges.mjs';
 import {
   assertResolvedHonoMatchesPin,
+  computeHonoPin,
   parsePnpmListHonoVersion,
   readHonoPeerRange,
   runMinimumHonoPeerInstall,
 } from './ci-install-minimum-hono-peer.mjs';
 
+const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
+const honoManifestPath = join(root, 'packages/hono/package.json');
+
 describe('ci-install-minimum-hono-peer', () => {
   it('reads the hono peer range from packages/hono/package.json', () => {
-    assert.equal(readHonoPeerRange(), '^4.13.7 || ^5.0.0');
+    const manifest = JSON.parse(readFileSync(honoManifestPath, 'utf8'));
+    const peerRange = readHonoPeerRange();
+    assert.equal(peerRange, manifest.peerDependencies.hono);
+    const pin = computeHonoPin(peerRange);
+    assert.equal(pin, minimumVersionForPeerRange(peerRange));
+    assert.equal(versionSatisfiesRange(pin, peerRange), true);
   });
 
   it('parses pnpm list JSON and rejects invalid shapes', () => {
@@ -41,6 +53,40 @@ describe('ci-install-minimum-hono-peer', () => {
       /does not satisfy peerDependencies/,
     );
     assert.equal(versionSatisfiesRange('v4.13.7', '^4.13.7'), true);
+  });
+
+  it('derives hono pin from the committed manifest without overrides (exec stubbed)', () => {
+    const peerRange = readHonoPeerRange();
+    const expectedPin = computeHonoPin(peerRange);
+    const workspace = 'packages:\n  - packages/*\noverrides:\n  typescript: 7.0.2\n';
+    let workspaceText = workspace;
+
+    const listJson = JSON.stringify([
+      {
+        name: '@tslock/hono',
+        devDependencies: { hono: { version: expectedPin } },
+      },
+    ]);
+
+    const result = runMinimumHonoPeerInstall({
+      workspacePath: '/tmp/pnpm-workspace.yaml',
+      skipInstall: true,
+      read: (path) => {
+        if (path === '/tmp/pnpm-workspace.yaml') return workspaceText;
+        return readFileSync(path, 'utf8');
+      },
+      write: (_path, content) => {
+        workspaceText = content;
+      },
+      exec: (command) => {
+        if (command.startsWith('pnpm list')) return listJson;
+        throw new Error(`unexpected exec ${command}`);
+      },
+    });
+
+    assert.equal(result.peerRange, peerRange);
+    assert.equal(result.honoPin, expectedPin);
+    assert.match(workspaceText, new RegExp(`hono: ${expectedPin.replaceAll('.', '\\.')}`));
   });
 
   it('validates resolved hono with versionSatisfiesRange during install (exec stubbed)', () => {

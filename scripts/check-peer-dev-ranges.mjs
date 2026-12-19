@@ -212,6 +212,16 @@ function formatVersion(parts) {
   return `${parts[0]}.${parts[1]}.${parts[2]}`;
 }
 
+const OVERRIDE_PIN = /^\d+\.\d+\.\d+$/;
+
+export function assertOverridePin(version) {
+  const pin = String(version).trim();
+  if (!OVERRIDE_PIN.test(pin)) {
+    throw new Error(`override version must be major.minor.patch, got: ${pin}`);
+  }
+  return pin;
+}
+
 export function minimumVersionForPeerRange(range) {
   if (typeof range !== 'string' || range.trim().length === 0) return null;
   const intervals = parseRange(range);
@@ -219,6 +229,7 @@ export function minimumVersionForPeerRange(range) {
   let lowest = null;
   for (const interval of intervals) {
     if (!interval.min) return null;
+    if (!interval.minInclusive) continue;
     if (!lowest || cmpVersion(interval.min, lowest) < 0) {
       lowest = interval.min;
     }
@@ -228,6 +239,7 @@ export function minimumVersionForPeerRange(range) {
 }
 
 export function injectWorkspaceOverride(workspaceText, key, version) {
+  assertOverridePin(version);
   const lfKeyLine = `\n  ${key}:`;
   const crlfKeyLine = `\r\n  ${key}:`;
   if (workspaceText.includes(lfKeyLine) || workspaceText.includes(crlfKeyLine)) {

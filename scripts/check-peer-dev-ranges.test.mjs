@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  assertOverridePin,
   injectWorkspaceOverride,
   minimumVersionForPeerRange,
-  parseVersion,
   peerDevRangeProblems,
   rangesIntersect,
   versionSatisfiesRange,
@@ -14,35 +14,6 @@ import {
 } from './check-peer-dev-ranges.mjs';
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
-
-function lowestAlternativeMinimum(peerRange) {
-  const alternatives = peerRange
-    .split('||')
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0);
-  let lowest = null;
-  for (const alternative of alternatives) {
-    const candidate = minimumVersionForPeerRange(alternative);
-    if (!candidate) continue;
-    if (!lowest) {
-      lowest = candidate;
-      continue;
-    }
-    const left = parseVersion(candidate);
-    const right = parseVersion(lowest);
-    if (!left || !right) continue;
-    if (left[0] !== right[0]) {
-      if (left[0] < right[0]) lowest = candidate;
-      continue;
-    }
-    if (left[1] !== right[1]) {
-      if (left[1] < right[1]) lowest = candidate;
-      continue;
-    }
-    if (left[2] < right[2]) lowest = candidate;
-  }
-  return lowest;
-}
 
 describe('minimumVersionForPeerRange', () => {
   const cases = [
@@ -62,6 +33,7 @@ describe('minimumVersionForPeerRange', () => {
     assert.equal(minimumVersionForPeerRange('   '), null);
     assert.equal(minimumVersionForPeerRange('not-a-range'), null);
     assert.equal(minimumVersionForPeerRange(null), null);
+    assert.equal(minimumVersionForPeerRange('>4.13.7'), null);
   });
 });
 
@@ -86,6 +58,11 @@ describe('injectWorkspaceOverride', () => {
     const crlf = 'packages:\r\n  - packages/*\r\noverrides:\r\n  typescript: 7.0.2\r\n';
     const updated = injectWorkspaceOverride(crlf, 'hono', '4.13.7');
     assert.match(updated, /overrides:\r\n {2}hono: 4\.13\.7\r\n {2}typescript:/);
+  });
+
+  it('rejects override pins that are not major.minor.patch', () => {
+    assert.throws(() => injectWorkspaceOverride('overrides:\n', 'hono', '4.13'), /major\.minor\.patch/);
+    assert.throws(() => assertOverridePin('1.2.3\n4.4.4'), /major\.minor\.patch/);
   });
 });
 
@@ -188,8 +165,7 @@ describe('peer and devDependency range intersection', () => {
         }
       } else {
         const computed = minimumVersionForPeerRange(peerRange);
-        assert.ok(computed, `${dependency} peer ${peerRange} has no computable minimum`);
-        assert.equal(computed, lowestAlternativeMinimum(peerRange));
+        assert.equal(computed, '4.13.7');
         assert.equal(versionSatisfiesRange(computed, peerRange), true);
       }
       assert.equal(rangesIntersect(peerRange, devRange), true, `${dependency} dev ${devRange} vs peer ${peerRange}`);
