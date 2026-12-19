@@ -198,7 +198,7 @@ export function rangesIntersect(leftRange, rightRange) {
   return false;
 }
 
-function parseVersion(version) {
+export function parseVersion(version) {
   const match = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?/.exec(String(version).trim());
   if (!match) return null;
   return [
@@ -206,6 +206,41 @@ function parseVersion(version) {
     match[2] !== undefined ? Number(match[2]) : 0,
     match[3] !== undefined ? Number(match[3]) : 0,
   ];
+}
+
+function formatVersion(parts) {
+  return `${parts[0]}.${parts[1]}.${parts[2]}`;
+}
+
+export function minimumVersionForPeerRange(range) {
+  if (typeof range !== 'string' || range.trim().length === 0) return null;
+  const intervals = parseRange(range);
+  if (!intervals || intervals.length === 0) return null;
+  let lowest = null;
+  for (const interval of intervals) {
+    if (!interval.min) return null;
+    if (!lowest || cmpVersion(interval.min, lowest) < 0) {
+      lowest = interval.min;
+    }
+  }
+  if (!lowest) return null;
+  return formatVersion(lowest);
+}
+
+export function injectWorkspaceOverride(workspaceText, key, version) {
+  const lfKeyLine = `\n  ${key}:`;
+  const crlfKeyLine = `\r\n  ${key}:`;
+  if (workspaceText.includes(lfKeyLine) || workspaceText.includes(crlfKeyLine)) {
+    throw new Error(`${key} override already present`);
+  }
+  const markerMatch = /overrides:\r?\n/.exec(workspaceText);
+  if (!markerMatch) {
+    throw new Error('missing overrides: section');
+  }
+  const markerAt = markerMatch.index;
+  const markerLength = markerMatch[0].length;
+  const lineEnding = markerMatch[0].includes('\r\n') ? '\r\n' : '\n';
+  return `${workspaceText.slice(0, markerAt + markerLength)}  ${key}: ${version}${lineEnding}${workspaceText.slice(markerAt + markerLength)}`;
 }
 
 function versionInInterval(version, interval) {

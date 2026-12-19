@@ -67,7 +67,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-      - name: Install with minimum hono peer (4.13.7)
+      - name: Install with minimum hono peer
         run: npm install -g corepack@latest && corepack enable && node scripts/ci-install-minimum-hono-peer.mjs
         env:
           CI: true
