@@ -40,9 +40,7 @@ export function parsePnpmListHonoVersion(listStdout) {
   try {
     parsed = JSON.parse(listStdout);
   } catch (error) {
-    throw new Error(
-      `pnpm list output is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
-    );
+    throw new Error(`pnpm list output is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
   }
   if (!Array.isArray(parsed)) {
     throw new Error(`pnpm list --json expected an array, got ${typeof parsed}`);

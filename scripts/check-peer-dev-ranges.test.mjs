@@ -70,7 +70,7 @@ describe('injectWorkspaceOverride', () => {
 
   it('inserts an override after overrides:', () => {
     const updated = injectWorkspaceOverride(base, 'hono', '4.13.7');
-    assert.match(updated, /overrides:\n  hono: 4\.13\.7\n  typescript:/);
+    assert.match(updated, /overrides:\n {2}hono: 4\.13\.7\n {2}typescript:/);
   });
 
   it('throws when overrides: is missing', () => {
@@ -85,7 +85,7 @@ describe('injectWorkspaceOverride', () => {
   it('preserves CRLF line endings', () => {
     const crlf = 'packages:\r\n  - packages/*\r\noverrides:\r\n  typescript: 7.0.2\r\n';
     const updated = injectWorkspaceOverride(crlf, 'hono', '4.13.7');
-    assert.match(updated, /overrides:\r\n  hono: 4\.13\.7\r\n  typescript:/);
+    assert.match(updated, /overrides:\r\n {2}hono: 4\.13\.7\r\n {2}typescript:/);
   });
 });
 

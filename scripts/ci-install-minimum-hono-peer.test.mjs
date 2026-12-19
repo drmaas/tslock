@@ -25,10 +25,7 @@ describe('ci-install-minimum-hono-peer', () => {
     assert.throws(() => parsePnpmListHonoVersion('{}'), /expected an array/);
     assert.throws(() => parsePnpmListHonoVersion('[]'), /did not return @tslock\/hono/);
     assert.throws(
-      () =>
-        parsePnpmListHonoVersion(
-          JSON.stringify([{ name: '@tslock/hono', devDependencies: { hono: {} } }]),
-        ),
+      () => parsePnpmListHonoVersion(JSON.stringify([{ name: '@tslock/hono', devDependencies: { hono: {} } }])),
       /missing devDependencies\.hono\.version/,
     );
   });
