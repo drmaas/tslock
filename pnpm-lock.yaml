@@ -178,7 +178,7 @@ overrides:
   '@babel/core': 7.29.7
   '@types/mssql>tedious': 20.0.0
   adm-zip: 0.6.1
-  fast-xml-parser@: 5.11.1
+  fast-xml-parser@: 5.12.1
   qs@: 6.17.1
   tar@: 7.5.22
   undici@^6: 6.29.0
