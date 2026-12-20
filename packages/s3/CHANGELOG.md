@@ -1,5 +1,12 @@
 # @tslock/s3
 
+## 2.6.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @tslock/core@2.6.0
+
 ## 2.5.0
 
 ### Minor Changes
