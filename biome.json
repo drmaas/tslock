@@ -12,6 +12,7 @@
       "!**/node_modules",
       "!**/dist",
       "!.changeset",
+      "!.agents/skills/**/SKILL.md",
       "!.opencode/commands",
       "!.cursor/skills/**/SKILL.md",
       "!.opencode/skills/**/SKILL.md",
