@@ -96,6 +96,7 @@ Without Nest, keep using `DefaultLockingTaskExecutor` around your existing sched
 | ShedLock                | TSLock package                                                                       | Notes                                                                                      |
 | ----------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
 | JDBC / R2DBC            | `@tslock/sql` + `@tslock/sql-support`                                                | Node drivers are async; JDBC/R2DBC collapse into one package (`pg` / `mysql2` / `mssql`).  |
+| Aurora DSQL             | `@tslock/dsql`                                                                       | Dedicated package with IAM tokens and `40001` retry; not a `DatabaseProduct`.              |
 | jOOQ                    | `@tslock/kysely`                                                                     |                                                                                            |
 | (no Java analog)        | `@tslock/drizzle`                                                                    | Extra SQL option.                                                                          |
 | Jedis / Lettuce Redis   | `@tslock/redis` or `@tslock/redis-ioredis`                                           | Single-instance `SET NX PX` + Lua — **not** Redlock. Shared logic in `@tslock/redis-core`. |

@@ -1,0 +1,82 @@
+{
+  "name": "@tslock/dsql",
+  "version": "2.6.0",
+  "description": "TSLock provider for Amazon Aurora DSQL",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/tsup.cjs",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "peerDependencies": {
+    "@aws-sdk/dsql-signer": "^3.0.0",
+    "@tslock/core": "workspace:^",
+    "@tslock/sql-support": "workspace:^",
+    "@types/pg": "^8.10.0",
+    "pg": "^8.11.0"
+  },
+  "peerDependenciesMeta": {
+    "@aws-sdk/dsql-signer": {
+      "optional": false
+    },
+    "@tslock/core": {
+      "optional": false
+    },
+    "@tslock/sql-support": {
+      "optional": false
+    },
+    "@types/pg": {
+      "optional": true
+    },
+    "pg": {
+      "optional": false
+    }
+  },
+  "devDependencies": {
+    "@aws-sdk/dsql-signer": "^3.0.0",
+    "@testcontainers/postgresql": "^12.1.0",
+    "@tslock/core": "workspace:*",
+    "@tslock/sql-support": "workspace:*",
+    "@tslock/test-support": "workspace:*",
+    "@types/node": "^26.6.3",
+    "@types/pg": "^8.10.0",
+    "pg": "^8.11.0",
+    "tsup": "^9.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/drmaas/tslock.git",
+    "directory": "packages/dsql"
+  },
+  "sideEffects": false
+}

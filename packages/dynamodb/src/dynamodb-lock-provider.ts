@@ -15,12 +15,16 @@ export class DynamoDBLockProvider implements ExtensibleLockProvider {
 
   constructor(options: DynamoDBLockProviderOptions) {
     const opts = validateOptions(options);
-    this.accessor = new DynamoDBAccessor(
-      options.client ?? new DynamoDBClient({}),
-      opts.tableName,
-      opts.partitionKey,
-      opts.sortKey,
-    );
+    const client =
+      options.client ??
+      new DynamoDBClient(
+        opts.requestTimeoutMs === undefined ? {} : { requestHandler: { requestTimeout: opts.requestTimeoutMs } },
+      );
+    this.accessor = new DynamoDBAccessor(client, opts.tableName, opts.partitionKey, opts.sortKey, {
+      lockedBy: opts.lockedBy,
+      resolveAmbiguousAcquire: opts.resolveAmbiguousAcquire,
+      rejectIfExpiredOnArrival: opts.rejectIfExpiredOnArrival,
+    });
   }
 
   async lock(config: LockConfiguration): Promise<SimpleLock | undefined> {

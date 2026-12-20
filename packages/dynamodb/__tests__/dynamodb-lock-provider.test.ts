@@ -1,5 +1,5 @@
 import { ConditionalCheckFailedException, type DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { ClockProvider, createLockConfig, Utils } from '@tslock/core';
+import { ClockProvider, createLockConfig, LockException, Utils } from '@tslock/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DynamoDBLockProvider } from '../src/dynamodb-lock-provider.js';
 
@@ -17,6 +17,7 @@ function config(name = 'test', most = 60_000, least = 0) {
 
 describe('DynamoDBLockProvider', () => {
   afterEach(() => {
+    ClockProvider.resetClock();
     vi.restoreAllMocks();
   });
 
@@ -42,7 +43,7 @@ describe('DynamoDBLockProvider', () => {
     await expect(provider.lock(config())).rejects.toThrow('network');
   });
 
-  it('lock() passes correct ConditionExpression', async () => {
+  it('lock() passes correct ConditionExpression, writer, version, and fence updates', async () => {
     const send = vi.fn().mockResolvedValue({});
     const client = makeClient({ send });
     ClockProvider.setClock(() => 5_000_000);
@@ -52,7 +53,30 @@ describe('DynamoDBLockProvider', () => {
     expect(cmd.input.TableName).toBe('my-table');
     expect(cmd.input.ConditionExpression).toContain('lockUntil <= :lockedAt');
     expect(cmd.input.ConditionExpression).toContain('attribute_not_exists(lockUntil)');
+    expect(cmd.input.ConditionExpression).not.toContain('version');
+    expect(cmd.input.ConditionExpression).not.toContain('fence');
+    expect(cmd.input.ConditionExpression).not.toContain('writer');
+    expect(cmd.input.UpdateExpression).toBe(
+      'SET lockUntil = :lockUntil, lockedAt = :lockedAt, lockedBy = :lockedBy, #writer = :writer ADD #version :one, #fence :one',
+    );
+    expect(cmd.input.ExpressionAttributeNames).toEqual({
+      '#writer': 'writer',
+      '#version': 'version',
+      '#fence': 'fence',
+    });
+    expect(cmd.input.ExpressionAttributeValues[':one']).toEqual({ N: '1' });
+    expect(cmd.input.ExpressionAttributeValues[':writer'].S).toMatch(/^[0-9a-f]{16}$/);
     expect(cmd.input.Key._id.S).toBe('my-lock');
+  });
+
+  it('lock() uses the configured lockedBy override', async () => {
+    vi.spyOn(Utils, 'getHostname').mockReturnValue('host-default');
+    const send = vi.fn().mockResolvedValue({});
+    const client = makeClient({ send });
+    const provider = new DynamoDBLockProvider({ tableName: 'locks', client, lockedBy: 'worker-7' });
+    await provider.lock(config());
+    const cmd = send.mock.calls[0]![0];
+    expect(cmd.input.ExpressionAttributeValues[':lockedBy']).toEqual({ S: 'worker-7' });
   });
 
   it('lock() with sortKey includes sort key in Key', async () => {
@@ -70,6 +94,13 @@ describe('DynamoDBLockProvider', () => {
     expect(cmd.input.Key.sk.S).toBe('global');
   });
 
+  it('validates requestTimeoutMs and creates a client when none is supplied', () => {
+    expect(() => new DynamoDBLockProvider({ tableName: 'locks', requestTimeoutMs: 0 })).toThrow(LockException);
+    expect(() => new DynamoDBLockProvider({ tableName: 'locks', requestTimeoutMs: -1 })).toThrow(LockException);
+    expect(() => new DynamoDBLockProvider({ tableName: 'locks', requestTimeoutMs: Number.NaN })).toThrow(LockException);
+    expect(() => new DynamoDBLockProvider({ tableName: 'locks', requestTimeoutMs: 1_000 })).not.toThrow();
+  });
+
   it('unlock() sets unlockTime only when lockedBy matches this host', async () => {
     vi.spyOn(Utils, 'getHostname').mockReturnValue('this-host');
     const send = vi.fn().mockResolvedValue({});
@@ -85,9 +116,11 @@ describe('DynamoDBLockProvider', () => {
     expect(cmd.input.ExpressionAttributeValues[':lockedBy']).toEqual({ S: 'this-host' });
     expect(cmd.input.ExpressionAttributeValues[':expectedLockUntil']).toEqual({ S: '1970-01-01T00:17:40.000Z' });
     expect(cmd.input.ExpressionAttributeValues[':unlockTime']).toEqual({ S: '1970-01-01T00:16:45.000Z' });
-    expect(cmd.input.UpdateExpression).toBe('SET lockUntil = :unlockTime');
+    expect(cmd.input.UpdateExpression).toBe('SET lockUntil = :unlockTime, #writer = :writer ADD #version :one');
+    expect(cmd.input.ExpressionAttributeNames).toEqual({ '#writer': 'writer', '#version': 'version' });
+    expect(cmd.input.ExpressionAttributeValues[':one']).toEqual({ N: '1' });
+    expect(cmd.input.ExpressionAttributeValues[':writer'].S).toMatch(/^[0-9a-f]{16}$/);
     expect(cmd.input.Key._id.S).toBe('report-job');
-    expect(cmd.input.ExpressionAttributeNames).toBeUndefined();
   });
 
   it('unlock() resolves without a write when a different host holds the item', async () => {

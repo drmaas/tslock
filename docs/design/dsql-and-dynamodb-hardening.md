@@ -1,6 +1,6 @@
 # Aurora DSQL and DynamoDB hardening
 
-Status: proposal for [#214](https://github.com/drmaas/tslock/issues/214). This file is not a spec, a plan, or a review. Those records stay immutable. Nothing in this note is adopted until the decisions in [section 8](#8-decisions) are picked. This pull request does not add a provider.
+Status: proposal for [#214](https://github.com/drmaas/tslock/issues/214). This file is not a spec, a plan, or a review. Those records stay immutable. The decisions in [section 8](#8-decisions) were picked as recommended; implementation is specified in [docs/specs/32-dsql-dynamodb-hardening.md](../specs/32-dsql-dynamodb-hardening.md) and [docs/plans/32-dsql-dynamodb-hardening.md](../plans/32-dsql-dynamodb-hardening.md).
 
 Reference only: [marcbrooker/lease-client](https://github.com/marcbrooker/lease-client) at commit `7d58e0f53efeb7bf89970d02be6e5a7ce4fd1d79` (README and `docs/spec.md`). Do not port that repository. Its Lean and Veil proofs apply to that Rust core and those adapters. They do not transfer to a TypeScript port.
 

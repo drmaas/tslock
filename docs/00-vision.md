@@ -109,20 +109,21 @@ TSLock supports all 24 ShedLock providers. Each uses the canonical or most widel
 
 **Rationale:** Java distinguishes blocking (JDBC) from reactive (R2DBC) because JDBC blocks threads. Node.js SQL drivers are inherently async/non-blocking, so the JDBC/R2DBC distinction collapses into one provider. jOOQ (code-generation SQL DSL) maps to Kysely. Drizzle is a popular TS-native ORM with its own query builder, added as a third SQL option.
 
-Aurora DSQL is not one of these products and is not a `DatabaseProduct` value. A proposal for a separate package, and for optional DynamoDB hardening, is in [docs/design/dsql-and-dynamodb-hardening.md](./design/dsql-and-dynamodb-hardening.md). That note is not adopted.
+Aurora DSQL is not one of these products and is not a `DatabaseProduct` value. It ships as the separate `@tslock/dsql` package. Its design note, including the adopted DynamoDB hardening, is [docs/design/dsql-and-dynamodb-hardening.md](./design/dsql-and-dynamodb-hardening.md), implemented per [docs/specs/32-dsql-dynamodb-hardening.md](./specs/32-dsql-dynamodb-hardening.md).
 
 ### 6.2 Storage-Based Providers (8 — all use `StorageBasedLockProvider` insert-or-update pattern)
 
-| ShedLock Provider | Mechanism                                  | TS/JS Driver              | TSLock Package      |
-| ----------------- | ------------------------------------------ | ------------------------- | ------------------- |
-| Neo4j             | Cypher unique constraint                   | `neo4j-driver`            | `@tslock/neo4j`     |
-| Couchbase         | insert + CAS replace                       | `couchbase`               | `@tslock/couchbase` |
-| Spanner           | readWriteTransaction + Mutation            | `@google-cloud/spanner`   | `@tslock/spanner`   |
-| Firestore         | runTransaction                             | `@google-cloud/firestore` | `@tslock/firestore` |
-| Datastore         | newTransaction                             | `@google-cloud/datastore` | `@tslock/datastore` |
-| S3                | Head + Put with conditions                 | `@aws-sdk/client-s3`      | `@tslock/s3`        |
-| GCS               | create with doesNotExist / generationMatch | `@google-cloud/storage`   | `@tslock/gcs`       |
-| Cassandra         | LWT (IF NOT EXISTS / IF condition)         | `cassandra-driver`        | `@tslock/cassandra` |
+| ShedLock Provider | Mechanism                                  | TS/JS Driver                  | TSLock Package      |
+| ----------------- | ------------------------------------------ | ----------------------------- | ------------------- |
+| Neo4j             | Cypher unique constraint                   | `neo4j-driver`                | `@tslock/neo4j`     |
+| Couchbase         | insert + CAS replace                       | `couchbase`                   | `@tslock/couchbase` |
+| Spanner           | readWriteTransaction + Mutation            | `@google-cloud/spanner`       | `@tslock/spanner`   |
+| Firestore         | runTransaction                             | `@google-cloud/firestore`     | `@tslock/firestore` |
+| Datastore         | newTransaction                             | `@google-cloud/datastore`     | `@tslock/datastore` |
+| S3                | Head + Put with conditions                 | `@aws-sdk/client-s3`          | `@tslock/s3`        |
+| GCS               | create with doesNotExist / generationMatch | `@google-cloud/storage`       | `@tslock/gcs`       |
+| Cassandra         | LWT (IF NOT EXISTS / IF condition)         | `cassandra-driver`            | `@tslock/cassandra` |
+| Aurora DSQL       | Insert-or-update SQL + `40001` retry       | `pg` + `@aws-sdk/dsql-signer` | `@tslock/dsql`      |
 
 ### 6.3 Direct Providers (5 ShedLock + CloudFront KVS — Ignite deferred)
 
@@ -183,7 +184,7 @@ The mapping:
 - jOOQ → Kysely (`@tslock/kysely`). Drizzle added as `@tslock/drizzle` (no ShedLock equivalent, user-requested).
 - Shared SQL infrastructure in `@tslock/sql-support` (used by `@tslock/sql`, `@tslock/kysely`, `@tslock/drizzle`).
 - Ignite deferred to v2 (immature Node.js driver).
-- Additive edge providers: `@tslock/cloudfront-kvs`, `@tslock/cloudflare-do` (strong consistency), `@tslock/cloudflare-kv` (advisory Workers KV).
+- Additive edge and cloud providers: `@tslock/cloudfront-kvs`, `@tslock/cloudflare-do` (strong consistency), `@tslock/cloudflare-kv` (advisory Workers KV), `@tslock/dsql` (Aurora DSQL).
 - `@tslock/core` + `@tslock/test-support` are infrastructure packages (not providers).
 
 ## 7. Key Differences from ShedLock (Java)
