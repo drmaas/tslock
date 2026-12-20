@@ -32,6 +32,7 @@ tslock/
 │   ├── test-support/            # @tslock/test-support — abstract integration test contracts
 │   ├── sql-support/             # @tslock/sql-support — shared SQL infra (DatabaseProduct, SqlConfiguration, SqlStatementsSource)
 │   ├── sql/                     # @tslock/sql — raw driver adapters (pg, mysql2, mssql)
+│   ├── dsql/                    # @tslock/dsql — Aurora DSQL (pg + IAM tokens, 40001 retry)
 │   ├── kysely/                  # @tslock/kysely — SQL via Kysely query builder
 │   ├── drizzle/                 # @tslock/drizzle — SQL via Drizzle ORM
 │   ├── neo4j/                   # @tslock/neo4j
@@ -79,6 +80,7 @@ tslock/
 2. **`@tslock/test-support`** depends on `@tslock/core` + Vitest (dev-only).
 3. **`@tslock/sql-support`** depends on `@tslock/core` only (zero driver deps).
 4. **`@tslock/sql`** depends on `@tslock/core` + `@tslock/sql-support` + `pg` / `mysql2` / `mssql` (peer deps — user installs the one they need).
+   **`@tslock/dsql`** depends on `@tslock/core` + `@tslock/sql-support` + `pg` + `@aws-sdk/dsql-signer` (peer deps) and reuses the Postgres statement text.
 5. **`@tslock/kysely`** depends on `@tslock/core` + `@tslock/sql-support` + `kysely` (peer dep).
 6. **`@tslock/drizzle`** depends on `@tslock/core` + `@tslock/sql-support` + `drizzle-orm` (peer dep).
 7. **`@tslock/redis-core`** depends on `@tslock/core` only (shared Redis logic, no Redis client dep).
