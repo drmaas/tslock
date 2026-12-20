@@ -1,5 +1,11 @@
 # @tslock/core
 
+## 2.6.0
+
+### Minor Changes
+
+- Automated minor release via workflow_dispatch.
+
 ## 2.5.0
 
 ### Minor Changes
