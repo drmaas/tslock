@@ -283,8 +283,9 @@ When using an agent, choose the repository-local skill that matches the primary 
 | Documentation    | [`tslock-doc-improver`](./.opencode/skills/tslock-doc-improver/SKILL.md)    | Compare docs with specs, plans, reviews, and code, then reconcile them            | Runtime bug fixes or new design work        |
 | Tests            | [`tslock-test-improver`](./.opencode/skills/tslock-test-improver/SKILL.md)  | Review coverage, add meaningful tests, verify, review, and repeat                 | Production fixes or feature design          |
 | Refactor         | `tslock-sdd` for substantial changes; fast track for local mechanical edits | Architecture, public contracts, or multiple packages                              | Trivial cleanup                             |
+| Release (admin)  | [`tslock-release`](./.agents/skills/tslock-release/SKILL.md)                | Dispatch, review, merge, publish, and verify an admin release via Actions         | Normal PR changesets or unreleased work     |
 
-These are OpenCode skills; contributors working without an agent can follow the same routing in [`CONTRIBUTING.md`](./CONTRIBUTING.md). The canonical names are `tslock-sdd`, `tslock-bugfix`, `tslock-doc-improver`, and `tslock-test-improver`.
+These skills use the Agent Skills `SKILL.md` format. OpenCode loads the skills under `.opencode/skills/` and `.agents/skills/`; Cursor, Codex, Copilot, and other clients that read `.agents/skills/` can load `tslock-release`. Contributors working without an agent can follow the same routing in [`CONTRIBUTING.md`](./CONTRIBUTING.md). The canonical names are `tslock-sdd`, `tslock-bugfix`, `tslock-doc-improver`, `tslock-test-improver`, and `tslock-release`.
 
 ### Adding a new provider
 

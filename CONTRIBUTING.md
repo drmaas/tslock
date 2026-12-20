@@ -83,6 +83,7 @@ The repository provides OpenCode skills under [`.opencode/skills/`](./.opencode/
 | Improve docs           | `tslock-doc-improver`                                                         | Docs, READMEs, newcomer guides (ShedLock migration, Redlock/BullMQ comparison), specs/plans references, examples, links, or contributor guidance need reconciliation | The primary problem is incorrect runtime behavior or a new design                |
 | Improve tests          | `tslock-test-improver`                                                        | Coverage, assertions, integration tests, fuzz tests, or test infrastructure need improvement                                                                         | The primary task is fixing production behavior or designing a new feature        |
 | Refactor               | `tslock-sdd` for substantial changes; fast track for local mechanical changes | The refactor changes architecture, public contracts, or multiple packages                                                                                            | Do not use SDD for a trivial rename or mechanical cleanup                        |
+| Release (admin only)   | `tslock-release`                                                              | An admin explicitly asks to dispatch, review, merge, publish, and verify a release via GitHub Actions                                                                | Normal pull request changesets or unreleased work                                |
 
 The skill names are canonical. `tsock-doc-improver` and `tslock-sd` are treated as typos; use `tslock-doc-improver` and `tslock-sdd`. If you are not using an agent, follow the workflow below directly.
 
@@ -105,7 +106,7 @@ TSLock uses two levels of rigor:
 
 > **Immutable docs:** specs, plans, and reviews in `docs/` are written once and not edited after the fact. New work gets new files. The only exception is an explicit maintainer decision.
 
-The complete executable instructions are in [`.opencode/skills/tslock-sdd/SKILL.md`](./.opencode/skills/tslock-sdd/SKILL.md). The focused bug, documentation, and test workflows are in the neighboring skill files.
+The complete executable instructions are in [`.opencode/skills/tslock-sdd/SKILL.md`](./.opencode/skills/tslock-sdd/SKILL.md). The focused bug, documentation, test, and release workflows are in the neighboring skill files.
 
 ### Verification suite
 
@@ -228,7 +229,7 @@ Scope is usually the provider name (e.g. `redis`, `s3`, `core`, `sql-support`) o
 
 ## Releasing
 
-Releases are **admin only**. Prefer GitHub Actions → **Release** (`patch` / `minor` / `major`): that opens a `chore: release vX.Y.Z` PR; after you squash-merge it, publish to npm (OIDC), the git tag, and the GitHub Release run automatically. Contributors only need to add changesets on user-facing PRs. See [`RELEASE.md`](./RELEASE.md) for the full flow, one-time `trustci` setup, hardening, and the emergency local path.
+Releases are **admin only**. Prefer GitHub Actions → **Release** (`patch` / `minor` / `major`): that opens a `chore: release vX.Y.Z` PR; after you squash-merge it, publish to npm (OIDC), the git tag, and the GitHub Release run automatically. Admins using an agent can load `tslock-release` from `.agents/skills/` in OpenCode, Cursor, or another Agent Skills client. Contributors only need to add changesets on user-facing PRs. See [`RELEASE.md`](./RELEASE.md) for the full flow, one-time `trustci` setup, hardening, and the emergency local path.
 
 ## Questions?
 

@@ -4,6 +4,8 @@ Releases are **admin only**. Preferred path: GitHub Actions + npm trusted publis
 
 All `@tslock/*` packages share one version (lockstep via Changesets `fixed: [["@tslock/*"]]`).
 
+Maintainers using an agent should load `.agents/skills/tslock-release/SKILL.md` (or [read it here](./.agents/skills/tslock-release/SKILL.md)). The `.agents/skills/` location works in OpenCode, Cursor, Codex, Copilot, and other Agent Skills clients. This file remains the release policy and setup reference.
+
 ## Release via Actions
 
 1. Merge PRs that include changesets (`pnpm changeset`) describing the intended bump.
