@@ -38,7 +38,7 @@ beforeAll(async () => {
     container = undefined;
     throw error;
   }
-}, 180_000);
+}, 300_000);
 
 const getProvider = async (): Promise<StorageBasedLockProvider> => {
   if (!provider) throw new Error('S3 integration provider was not initialized');

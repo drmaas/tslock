@@ -259,9 +259,11 @@ The workspace intentionally denies install scripts for the transitive `cpu-featu
 ```bash
 pnpm -r typecheck       # tsc --noEmit across all packages
 pnpm -r test            # vitest run (unit tests) across all packages
-pnpm test:integration  # in-memory, MongoDB, and PostgreSQL integration suites
-# requires Docker for MongoDB/PostgreSQL; Redis is opt-in when a Redis service is available:
-TSLOCK_REDIS_INTEGRATION=1 REDIS_URL=redis://127.0.0.1:6379 pnpm test:integration
+pnpm test:integration             # all integration suites
+pnpm test:integration:fast        # fast suites without Docker
+pnpm test:integration:containers  # Docker-backed provider suites
+# Redis is opt-in when a Redis service is available:
+TSLOCK_REDIS_INTEGRATION=1 REDIS_URL=redis://127.0.0.1:6379 pnpm test:integration:fast
 pnpm -r build           # tsup build across all packages
 pnpm check              # combined format check + lint (Biome)
 pnpm check:fix          # combined format + lint, applying safe fixes
@@ -271,7 +273,7 @@ pnpm bench              # build packages and measure lock/executor overhead
 pnpm check:packed-peers # verify packed @tslock dependencies and peers publish as caret ranges
 ```
 
-CI runs `pnpm check && pnpm typecheck && pnpm test && pnpm build` on every push.
+CI runs `pnpm check && pnpm typecheck && pnpm test && pnpm build` on every push, plus the fast integration suites. The Docker-backed provider integration suites run weekly and on manual dispatch.
 
 ### Contribution workflow skills
 

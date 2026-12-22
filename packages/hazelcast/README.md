@@ -39,6 +39,16 @@ await executor.executeWithLock(
 
 > **Lock-name safety:** Lock names must be non-empty, contain no control characters, and be at most 1024 UTF-8 bytes because the name is used as the Hazelcast map key.
 
+## Integration tests
+
+The shared lock and fuzz contracts run against an ephemeral Hazelcast container:
+
+```bash
+pnpm --filter @tslock/hazelcast test:integration
+```
+
+Docker is required for this suite.
+
 ## Requirements
 
 - Node.js >= 22

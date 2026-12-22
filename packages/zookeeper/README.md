@@ -17,20 +17,24 @@ pnpm add @tslock/core @tslock/zookeeper zookeeper
 ```typescript
 import { createLockConfig, DefaultLockingTaskExecutor } from '@tslock/core';
 import { createZooKeeperLockProvider } from '@tslock/zookeeper';
-import * as zookeeper from 'zookeeper';
+import ZooKeeper from 'zookeeper';
 
-// Connect per your `zookeeper` client's API, then pass the connected client in.
-const client = zookeeper.createClient('localhost:2181', { retries: 2 });
-client.connect();
-await new Promise<void>((resolve) => client.on('connect', () => resolve()));
+const client = new ZooKeeper({
+  connect: 'localhost:2181',
+  timeout: 15_000,
+});
+await new Promise<void>((resolve, reject) => {
+  client.connect({}, (error) => {
+    if (error) reject(error);
+    else resolve();
+  });
+});
 
-const provider = createZooKeeperLockProvider(client);
+type ZooKeeperClient = Parameters<typeof createZooKeeperLockProvider>[0];
+const provider = createZooKeeperLockProvider(client as unknown as ZooKeeperClient);
 const executor = new DefaultLockingTaskExecutor(provider);
 
-await executor.executeWithLock(
-  () => myScheduledTask(),
-  createLockConfig({ name: 'my-task', lockAtMostFor: '5m', lockAtLeastFor: '1m' }),
-);
+await executor.executeWithLock(() => myScheduledTask(), createLockConfig('my-task', '5m', '1m'));
 ```
 
 ## Configuration
@@ -44,6 +48,16 @@ await executor.executeWithLock(
 The znode for a lock is `${basePath}/${lockName}`.
 
 > **Lock-name safety:** Lock names must be non-empty, contain no control characters, and be at most 1024 UTF-8 bytes. This shared limit also protects the znode path from pathological input.
+
+## Integration tests
+
+The shared lock and fuzz contracts run against an ephemeral ZooKeeper container:
+
+```bash
+pnpm --filter @tslock/zookeeper test:integration
+```
+
+Docker is required for this suite.
 
 ## Requirements
 

@@ -41,6 +41,16 @@ Default field names: `name`, `lockUntil`, `lockedAt`, `lockedBy` (via `FieldName
 
 > **Lock-name safety:** Lock names must be non-empty, contain no control characters, and be at most 1024 UTF-8 bytes because the name is used as the lock document identifier.
 
+## Integration tests
+
+The shared extensible-lock and fuzz contracts run against an ephemeral Elasticsearch container:
+
+```bash
+pnpm --filter @tslock/elasticsearch test:integration
+```
+
+Docker is required for this suite.
+
 ## Requirements
 
 - Node.js >= 22

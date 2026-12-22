@@ -161,7 +161,9 @@ pnpm install              # install all workspace deps (optional testcontainers 
 pnpm typecheck:tests      # tsc --noEmit for packages/*/__tests__ via root tsconfig.test.json
 pnpm typecheck            # per-package tsc --noEmit, then typecheck:tests
 pnpm -r test              # vitest run (unit tests) across all packages
-pnpm test:integration     # in-memory, MongoDB, and PostgreSQL suites; Redis is opt-in via TSLOCK_REDIS_INTEGRATION=1
+pnpm test:integration             # all integration suites
+pnpm test:integration:fast        # fast suites (in-memory, Redis, middleware, NestJS, CloudFront opt-in)
+pnpm test:integration:containers  # Docker-backed provider suites
 pnpm -r build             # tsup build across all packages
 pnpm bench                # build artifacts and run manual performance measurements
 pnpm check:packed-peers   # verify packed @tslock dependencies and peers publish as caret ranges
@@ -179,7 +181,7 @@ pnpm check:fix            # combined format + lint with fixes
 
 Release steps are in [`RELEASE.md`](./RELEASE.md). All `@tslock/*` packages share one version (lockstep via Changesets fixed mode). Maintainers using an agent should load [`tslock-release`](./.agents/skills/tslock-release/SKILL.md); it lives under `.agents/skills/` for OpenCode, Cursor, Codex, Copilot, and other Agent Skills clients.
 
-CI runs `pnpm validate:lockfile` and `pnpm install --lockfile-only --frozen-lockfile` before verify and integration, then verification (`pnpm check`, `pnpm knip`, build, `pnpm check:exports`, typecheck, and test) plus a non-blocking `pnpm audit --prod`. The integration job runs the Docker-backed suites. Dependabot pull requests target `main` and run that same workflow. `overrides` in `pnpm-workspace.yaml` pin patched transitive versions that parent ranges will not accept; see CONTRIBUTING.md for the advisories that stay blocked upstream. Dependabot's `VulnerabilityAuditor: missing lockfile` line means there is no `package-lock.json`; `pnpm-lock.yaml` and `packageManager` are how pnpm is selected. Packed peer dependency verification is a local release-gate command. The workspace explicitly denies optional `cpu-features` and `ssh2` install scripts. Docker-over-SSH is unsupported under the default policy; a local-only override may set both entries to `true` in `pnpm-workspace.yaml` before reinstalling with the required native toolchain.
+CI runs `pnpm validate:lockfile` and `pnpm install --lockfile-only --frozen-lockfile` before verify and integration, then verification (`pnpm check`, `pnpm knip`, build, `pnpm check:exports`, typecheck, and test) plus a non-blocking `pnpm audit --prod`. The always-on integration job runs the fast suites (`pnpm test:integration:fast`), including Redis through a service container. The Docker-backed provider suites (`pnpm test:integration:containers`) run in a separate job on a weekly schedule and on `workflow_dispatch`. Dependabot pull requests target `main` and run that same workflow. `overrides` in `pnpm-workspace.yaml` pin patched transitive versions that parent ranges will not accept; see CONTRIBUTING.md for the advisories that stay blocked upstream. Dependabot's `VulnerabilityAuditor: missing lockfile` line means there is no `package-lock.json`; `pnpm-lock.yaml` and `packageManager` are how pnpm is selected. Packed peer dependency verification is a local release-gate command. The workspace explicitly denies optional `cpu-features` and `ssh2` install scripts. Docker-over-SSH is unsupported under the default policy; a local-only override may set both entries to `true` in `pnpm-workspace.yaml` before reinstalling with the required native toolchain.
 
 ## Rules
 

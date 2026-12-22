@@ -38,6 +38,16 @@ await executor.executeWithLock(
 
 > **Lock-name safety:** Lock names must be non-empty, contain no control characters, and be at most 1024 UTF-8 bytes because the name is stored as the document key.
 
+## Integration tests
+
+The shared extensible-lock and fuzz contracts run against an ephemeral ArangoDB container:
+
+```bash
+pnpm --filter @tslock/arangodb test:integration
+```
+
+Docker is required for this suite.
+
 ## Requirements
 
 - Node.js >= 22

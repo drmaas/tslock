@@ -8,7 +8,6 @@ import {
   unlockTime,
 } from '@tslock/core';
 import type { DocumentCollection, EdgeCollection } from 'arangojs/collections';
-import type { Database } from 'arangojs/databases';
 import type { Document } from 'arangojs/documents';
 import type { ArangoDbLockDocument } from './arangodb-lock-document.js';
 
@@ -24,67 +23,51 @@ function isConflictError(e: unknown): boolean {
   return err?.errorNum === 1200 || err?.code === 1200;
 }
 
+function isUniqueConstraintError(e: unknown): boolean {
+  const err = e as Record<string, unknown> | null | undefined;
+  return err?.errorNum === 1210 || err?.code === 1210;
+}
+
 export class ArangoDbAccessor {
-  constructor(
-    private readonly collection: ArangoCollection<ArangoDbLockDocument>,
-    private readonly database: Database,
-  ) {}
+  constructor(private readonly collection: ArangoCollection<ArangoDbLockDocument>) {}
 
   async lock(config: LockConfiguration): Promise<SimpleLock | undefined> {
     const now = ClockProvider.now();
     const hostname = Utils.getHostname();
-    const collectionName = this.collection.name;
     const documentId = config.name;
+    const lockUntil = Utils.toIsoString(lockAtMostUntil(config));
+    const lockedAt = Utils.toIsoString(now);
 
-    const txn = await this.database.beginTransaction({
-      exclusive: [collectionName],
-    });
+    let existing: Document<ArangoDbLockDocument> | null;
+    try {
+      existing = await this.collection.document(documentId);
+    } catch (e) {
+      if (!isDocumentNotFoundError(e)) throw e;
+      existing = null;
+    }
+
+    if (existing === null) {
+      try {
+        await this.collection.save({
+          _key: documentId,
+          lockUntil,
+          lockedAt,
+          lockedBy: hostname,
+        });
+        return new DelegatingSimpleLock(config, this);
+      } catch (e) {
+        if (isConflictError(e) || isUniqueConstraintError(e)) return undefined;
+        throw e;
+      }
+    }
+
+    if (Date.parse(existing.lockUntil) > now) return undefined;
 
     try {
-      let existing: ArangoDbLockDocument | null;
-      try {
-        existing = await txn.step(() => this.collection.document(documentId));
-      } catch (e) {
-        if (isDocumentNotFoundError(e)) {
-          existing = null;
-        } else {
-          await txn.abort();
-          throw e;
-        }
-      }
-
-      if (existing === null) {
-        await txn.step(() =>
-          this.collection.save({
-            _key: documentId,
-            lockUntil: Utils.toIsoString(lockAtMostUntil(config)),
-            lockedAt: Utils.toIsoString(now),
-            lockedBy: hostname,
-          }),
-        );
-        await txn.commit();
-        return new DelegatingSimpleLock(config, this);
-      }
-
-      const lockUntilMillis = Date.parse(existing.lockUntil);
-      if (lockUntilMillis <= now) {
-        await txn.step(() =>
-          this.collection.update(documentId, {
-            lockUntil: Utils.toIsoString(lockAtMostUntil(config)),
-            lockedAt: Utils.toIsoString(now),
-            lockedBy: hostname,
-          }),
-        );
-        await txn.commit();
-        return new DelegatingSimpleLock(config, this);
-      }
-
-      await txn.abort();
-      return undefined;
+      await this.collection.update(documentId, { lockUntil, lockedAt, lockedBy: hostname }, { ifMatch: existing._rev });
+      return new DelegatingSimpleLock(config, this);
     } catch (e) {
-      try {
-        await txn.abort();
-      } catch {}
+      if (isConflictError(e) || isDocumentNotFoundError(e)) return undefined;
       throw e;
     }
   }

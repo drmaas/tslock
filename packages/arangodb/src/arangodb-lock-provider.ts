@@ -20,8 +20,8 @@ export class ArangoDbLockProvider implements ExtensibleLockProvider {
 
   private readonly accessor: ArangoDbAccessor;
 
-  constructor(collection: ArangoCollection<ArangoDbLockDocument>, database: Database) {
-    this.accessor = new ArangoDbAccessor(collection, database);
+  constructor(collection: ArangoCollection<ArangoDbLockDocument>, _database: Database) {
+    this.accessor = new ArangoDbAccessor(collection);
   }
 
   async lock(config: LockConfiguration): Promise<SimpleLock | undefined> {

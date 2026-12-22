@@ -52,6 +52,8 @@ pnpm install
 
 The workspace intentionally denies install scripts for the transitive `cpu-features` and `ssh2` packages used by testcontainers. Standard local Docker-socket integration tests do not require these optional native builds. Docker-over-SSH is not supported by the default policy; if you need it locally, change both entries to `true` in `pnpm-workspace.yaml`, reinstall, and ensure your machine has the required native build toolchain. Do not commit that local override unless the policy is intentionally changing.
 
+The `zookeeper` build entry stays `true` because the ZooKeeper integration suite needs the `zookeeper` package's native addon on Linux. Installing the workspace requires a C/C++ build toolchain for that package.
+
 ### Verify your environment
 
 ```bash
@@ -117,20 +119,23 @@ pnpm check             # format check + lint (Biome)
 pnpm typecheck:tests   # tsc --noEmit for packages/*/__tests__ via root tsconfig.test.json
 pnpm typecheck         # per-package tsc --noEmit, then typecheck:tests
 pnpm -r test           # vitest run (unit tests)
-pnpm test:integration  # in-memory, MongoDB, and PostgreSQL; Redis is opt-in
+pnpm test:integration             # all integration suites
+pnpm test:integration:fast        # fast suites without Docker (Redis is opt-in)
+pnpm test:integration:containers  # Docker-backed provider suites
 pnpm -r build          # tsup build across all packages
 pnpm check:packed-peers # verify packed @tslock dependencies and peers publish as caret ranges
 pnpm knip              # unused files, exports, and dependencies
 ```
 
-Integration tests (MongoDB/PostgreSQL require Docker; Redis requires a running Redis service):
+Integration tests (Redis requires a running Redis service; the container suites require Docker):
 
 ```bash
-pnpm test:integration
-TSLOCK_REDIS_INTEGRATION=1 REDIS_URL=redis://127.0.0.1:6379 pnpm test:integration
+pnpm test:integration:fast
+TSLOCK_REDIS_INTEGRATION=1 REDIS_URL=redis://127.0.0.1:6379 pnpm test:integration:fast
+pnpm test:integration:containers
 ```
 
-CI runs a `lockfile` job first, then `pnpm check`, `pnpm knip`, `pnpm build`, `pnpm check:exports`, `pnpm typecheck`, and `pnpm test`, plus a non-blocking `pnpm audit --prod`, and the integration job. `verify` and `integration` wait for `lockfile`, including on Dependabot pull requests (they target `main`).
+CI runs a `lockfile` job first, then `pnpm check`, `pnpm knip`, `pnpm build`, `pnpm check:exports`, `pnpm typecheck`, and `pnpm test`, plus a non-blocking `pnpm audit --prod`, and the always-on `integration` job for the fast suites. The `integration-containers` job runs the Docker-backed provider suites on a weekly schedule and on `workflow_dispatch`. `verify` and `integration` wait for `lockfile`, including on Dependabot pull requests (they target `main`).
 
 ## Coding conventions
 

@@ -43,7 +43,7 @@ describe('ElasticsearchLockProvider', () => {
 
     const request = update.mock.calls[1]![0];
     expect(request.script.source).toBe(UNLOCK_SCRIPT);
-    expect(request.script.source).toContain('ctx._source[params.lockedByField] == params.lockedBy');
+    expect(request.script.source).toContain('ctx._source[params.lockedByField].equals(params.lockedBy)');
     expect(request.script.source).toContain("ctx.op = 'none'");
     expect(request.script.params.lockedBy).toBe('this-host');
     expect(request.script.params.lockedByField).toBe('lockedBy');

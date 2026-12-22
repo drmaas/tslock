@@ -3,7 +3,7 @@ import {
   buildCreateConstraintCypher,
   buildExtendCypher,
   buildInsertCypher,
-  buildProbeLockExpiryCypher,
+  buildLockRecordCypher,
   buildUnlockCypher,
   buildUpdateCypher,
   type ResolvedOptions,
@@ -36,12 +36,12 @@ describe('buildInsertCypher', () => {
   });
 });
 
-describe('buildProbeLockExpiryCypher', () => {
-  it('builds probe cypher without SET', () => {
-    const result = buildProbeLockExpiryCypher(defaultOpts);
+describe('buildLockRecordCypher', () => {
+  it('acquires the node write lock and reports expiry', () => {
+    const result = buildLockRecordCypher(defaultOpts);
     expect(result).toContain('MATCH (lock:`ShedLock` {`name`: $name})');
+    expect(result).toContain('SET lock.`lockUntil` = lock.`lockUntil`');
     expect(result).toContain('lock.`lockUntil` <= $now AS expired');
-    expect(result).not.toContain('SET');
   });
 });
 
