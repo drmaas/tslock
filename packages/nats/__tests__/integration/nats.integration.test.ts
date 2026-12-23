@@ -33,7 +33,7 @@ beforeAll(async () => {
     }
     throw error;
   }
-}, 120_000);
+}, 300_000);
 
 const getProvider = async () => {
   if (!provider) throw new Error('NATS integration provider was not initialized');

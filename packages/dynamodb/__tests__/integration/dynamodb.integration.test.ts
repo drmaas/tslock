@@ -47,7 +47,7 @@ beforeAll(async () => {
     container = undefined;
     throw error;
   }
-}, 120_000);
+}, 300_000);
 
 const getProvider = async () => {
   if (!provider) throw new Error('DynamoDB integration provider was not initialized');

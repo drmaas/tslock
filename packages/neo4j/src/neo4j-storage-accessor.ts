@@ -11,7 +11,7 @@ import type { Driver, ManagedTransaction } from 'neo4j-driver';
 import {
   buildExtendCypher,
   buildInsertCypher,
-  buildProbeLockExpiryCypher,
+  buildLockRecordCypher,
   buildUnlockCypher,
   buildUpdateCypher,
   type ResolvedOptions,
@@ -29,7 +29,7 @@ function isConstraintViolation(error: unknown, lockName: string): boolean {
 
 export class Neo4jStorageAccessor extends AbstractStorageAccessor {
   private readonly insertCypher: string;
-  private readonly probeLockExpiryCypher: string;
+  private readonly lockRecordCypher: string;
   private readonly updateCypher: string;
   private readonly unlockCypher: string;
   private readonly extendCypher: string;
@@ -43,7 +43,7 @@ export class Neo4jStorageAccessor extends AbstractStorageAccessor {
   ) {
     super();
     this.insertCypher = buildInsertCypher(opts);
-    this.probeLockExpiryCypher = buildProbeLockExpiryCypher(opts);
+    this.lockRecordCypher = buildLockRecordCypher(opts);
     this.updateCypher = buildUpdateCypher(opts);
     this.unlockCypher = buildUnlockCypher(opts);
     this.extendCypher = buildExtendCypher(opts);
@@ -81,11 +81,11 @@ export class Neo4jStorageAccessor extends AbstractStorageAccessor {
   async updateRecord(config: LockConfiguration): Promise<boolean> {
     return await this.withSession(async (tx) => {
       const now = ClockProvider.now();
-      const probe = await tx.run(this.probeLockExpiryCypher, { name: config.name, now });
-      if (probe.records.length === 0) {
+      const lockRecord = await tx.run(this.lockRecordCypher, { name: config.name, now });
+      if (lockRecord.records.length === 0) {
         throw new LockException(`Lock record not found: ${config.name}`);
       }
-      if (probe.records[0]!.get('expired') !== true) {
+      if (lockRecord.records[0]!.get('expired') !== true) {
         return false;
       }
       const result = await tx.run(this.updateCypher, {
@@ -95,10 +95,7 @@ export class Neo4jStorageAccessor extends AbstractStorageAccessor {
         lockedAt: ClockProvider.now(),
         lockedBy: this.lockedByValue,
       });
-      if (result.records.length === 0) {
-        throw new LockException(`Lock record not found: ${config.name}`);
-      }
-      return true;
+      return result.records.length > 0;
     });
   }
 

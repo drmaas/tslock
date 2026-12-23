@@ -44,6 +44,16 @@ Default field names: `name`, `lockUntil`, `lockedAt`, `lockedBy`. A lock documen
 
 > **Lock-name safety:** Lock names must be non-empty, contain no control characters, and be at most 1024 UTF-8 bytes.
 
+## Integration tests
+
+The shared extensible-lock and fuzz contracts run against an ephemeral Couchbase container:
+
+```bash
+pnpm --filter @tslock/couchbase test:integration
+```
+
+Docker is required for this suite.
+
 ## Requirements
 
 - Node.js >= 22

@@ -26,6 +26,7 @@
   "scripts": {
     "build": "node ../../scripts/tsup.cjs",
     "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },
@@ -42,9 +43,12 @@
   },
   "devDependencies": {
     "@tslock/core": "workspace:*",
+    "@tslock/test-support": "workspace:*",
+    "testcontainers": "^12.0.4",
     "typescript": "^7.0.2",
     "tsup": "^9.0.0",
-    "vitest": "^5.0.3"
+    "vitest": "^5.0.3",
+    "zookeeper": "^7.4.1"
   },
   "publishConfig": {
     "access": "public"

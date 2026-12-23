@@ -53,13 +53,7 @@ class MemoryCollection {
 }
 
 function database(): Database {
-  return {
-    beginTransaction: vi.fn().mockImplementation(async () => ({
-      step: (fn: () => unknown) => fn(),
-      commit: vi.fn().mockResolvedValue(undefined),
-      abort: vi.fn().mockResolvedValue(undefined),
-    })),
-  } as unknown as Database;
+  return {} as unknown as Database;
 }
 
 describe('ArangoDB same-host ownership', () => {
@@ -137,7 +131,7 @@ describe('ArangoDB same-host ownership', () => {
       lockedAt: '1970-01-01T00:16:40.000Z',
       lockedBy: 'host-a',
     });
-    const accessor = new ArangoDbAccessor(collection.asCollection(), database());
+    const accessor = new ArangoDbAccessor(collection.asCollection());
     await expect(accessor.extend(createLockConfig('job', 60_000))).resolves.toBeUndefined();
     expect(collection.updates).toHaveLength(0);
     expect(collection.docs.get('job')?.lockUntil).toBe('2999-01-01T00:00:00.000Z');

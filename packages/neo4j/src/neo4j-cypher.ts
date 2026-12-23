@@ -14,8 +14,8 @@ export function buildInsertCypher(o: ResolvedOptions): string {
   return `CREATE (lock:${q(o.label)} {${q(o.nameCol)}: $name, ${q(o.lockUntilCol)}: $lockUntil, ${q(o.lockedAtCol)}: $lockedAt, ${q(o.lockedByCol)}: $lockedBy})`;
 }
 
-export function buildProbeLockExpiryCypher(o: ResolvedOptions): string {
-  return `MATCH (lock:${q(o.label)} {${q(o.nameCol)}: $name}) RETURN lock.${q(o.lockUntilCol)} <= $now AS expired`;
+export function buildLockRecordCypher(o: ResolvedOptions): string {
+  return `MATCH (lock:${q(o.label)} {${q(o.nameCol)}: $name}) SET lock.${q(o.lockUntilCol)} = lock.${q(o.lockUntilCol)} RETURN lock.${q(o.lockUntilCol)} <= $now AS expired`;
 }
 
 export function buildUpdateCypher(o: ResolvedOptions): string {

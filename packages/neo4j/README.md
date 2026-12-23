@@ -59,6 +59,16 @@ Default property names: `name`, `lockUntil`, `lockedAt`, `lockedBy`.
 
 > **Lock-name safety:** Lock names must be non-empty, contain no control characters, and be at most 1024 UTF-8 bytes because the name is stored as the lock node identifier/property.
 
+## Integration tests
+
+The shared extensible-lock and fuzz contracts run against an ephemeral Neo4j container:
+
+```bash
+pnpm --filter @tslock/neo4j test:integration
+```
+
+Docker is required for this suite.
+
 ## Requirements
 
 - Node.js >= 22

@@ -17,6 +17,8 @@
     "check:fix": "biome check --write .",
     "test": "pnpm -r test",
     "test:integration": "pnpm -r test:integration",
+    "test:integration:fast": "pnpm --filter @tslock/in-memory --filter @tslock/redis --filter @tslock/redis-ioredis --filter @tslock/express --filter @tslock/fastify --filter @tslock/koa --filter @tslock/hono --filter @tslock/nestjs --filter @tslock/cloudfront-kvs test:integration",
+    "test:integration:containers": "pnpm --workspace-concurrency=1 --filter @tslock/arangodb --filter @tslock/cassandra --filter @tslock/couchbase --filter @tslock/drizzle --filter @tslock/dsql --filter @tslock/dynamodb --filter @tslock/elasticsearch --filter @tslock/etcd --filter @tslock/hazelcast --filter @tslock/kysely --filter @tslock/memcached --filter @tslock/mongo --filter @tslock/nats --filter @tslock/neo4j --filter @tslock/opensearch --filter @tslock/s3 --filter @tslock/sql --filter @tslock/zookeeper test:integration",
     "check:packed-peers": "node scripts/check-packed-peers.mjs",
     "check:peer-dev-ranges": "node scripts/check-peer-dev-ranges.mjs",
     "check:exports": "node scripts/check-exports.mjs",

@@ -92,7 +92,7 @@ describe('Neo4jStorageAccessor', () => {
     return { get: (key: string) => (key === 'expired' ? expired : undefined) };
   }
 
-  it('updateRecord throws LockException when probe finds no node', async () => {
+  it('updateRecord throws LockException when the record is missing', async () => {
     const txRun = vi.fn().mockResolvedValue({ records: [] });
     const driver = makeDriver(txRun);
     const accessor = new Neo4jStorageAccessor(driver, defaultOpts);
@@ -100,22 +100,20 @@ describe('Neo4jStorageAccessor', () => {
     await expect(rejection).rejects.toBeInstanceOf(LockException);
     await expect(rejection).rejects.toThrow('Lock record not found: test');
     expect(txRun).toHaveBeenCalledOnce();
-    expect(txRun.mock.calls[0]![0]).not.toContain('SET');
+    expect(txRun.mock.calls[0]![0]).toContain('SET');
   });
 
-  it('updateRecord returns false when probe reports lock still held', async () => {
-    const txRun = vi.fn().mockResolvedValue({ records: [probeRecord(false)] });
+  it('updateRecord returns false when lock is still held', async () => {
+    const txRun = vi.fn().mockResolvedValueOnce({ records: [probeRecord(false)] });
     const driver = makeDriver(txRun);
     const accessor = new Neo4jStorageAccessor(driver, defaultOpts);
     const lock = config();
     const result = await accessor.updateRecord(lock);
     expect(result).toBe(false);
     expect(txRun).toHaveBeenCalledOnce();
-    expect(txRun.mock.calls[0]![0]).not.toContain('SET');
-    expect(txRun).toHaveBeenCalledWith(expect.stringContaining('AS expired'), {
-      name: 'test',
-      now: 1_000_000,
-    });
+    expect(txRun.mock.calls[0]![0]).toContain('SET lock.`lockUntil` = lock.`lockUntil`');
+    expect(txRun.mock.calls[0]![0]).toContain('AS expired');
+    expect(txRun.mock.calls[0]![1]).toEqual({ name: 'test', now: 1_000_000 });
   });
 
   it('updateRecord returns true when probe reports expired and update matches', async () => {
@@ -136,19 +134,6 @@ describe('Neo4jStorageAccessor', () => {
       lockedAt: 1_000_000,
       lockedBy: 'my-host',
     });
-  });
-
-  it('updateRecord throws LockException when probe reports expired but update matches nothing', async () => {
-    const txRun = vi
-      .fn()
-      .mockResolvedValueOnce({ records: [probeRecord(true)] })
-      .mockResolvedValueOnce({ records: [] });
-    const driver = makeDriver(txRun);
-    const accessor = new Neo4jStorageAccessor(driver, defaultOpts);
-    const rejection = accessor.updateRecord(config());
-    await expect(rejection).rejects.toBeInstanceOf(LockException);
-    await expect(rejection).rejects.toThrow('Lock record not found: test');
-    expect(txRun).toHaveBeenCalledTimes(2);
   });
 
   it('unlock resolves without inspecting result', async () => {

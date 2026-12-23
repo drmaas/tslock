@@ -18,15 +18,25 @@ function applyScript(doc: Record<string, string>, source: string, params: Record
   const condition = source.match(/if \((.+)\) \{/);
   if (!condition?.[1]) throw new Error('script has no condition');
   const matches = condition[1].split('&&').every((part) => {
-    const pieces = part.trim().split(/ (<=|==|>) /);
-    if (pieces.length !== 3) throw new Error(`unparsed comparison: ${part}`);
-    const left = readValue(doc, params, pieces[0] ?? '');
-    const right = readValue(doc, params, pieces[2] ?? '');
+    const trimmed = part.trim();
+    const equals = trimmed.match(/^ctx\._source\[params\.(\w+)\]\.equals\(params\.(\w+)\)$/);
+    if (equals) {
+      const left = readValue(doc, params, `ctx._source[params.${equals[1]}]`);
+      const right = readValue(doc, params, `params.${equals[2]}`);
+      return left !== undefined && right !== undefined && left === right;
+    }
+    const compare = trimmed.match(/^ctx\._source\[params\.(\w+)\]\.compareTo\(params\.(\w+)\) (<=|==|>|>=|<) 0$/);
+    if (!compare) throw new Error(`unparsed comparison: ${part}`);
+    const left = readValue(doc, params, `ctx._source[params.${compare[1]}]`);
+    const right = readValue(doc, params, `params.${compare[2]}`);
     if (left === undefined || right === undefined) return false;
-    if (pieces[1] === '<=') return left <= right;
-    if (pieces[1] === '==') return left === right;
-    if (pieces[1] === '>') return left > right;
-    throw new Error(`unparsed operator: ${pieces[1]}`);
+    const cmp = left < right ? -1 : left > right ? 1 : 0;
+    if (compare[3] === '<=') return cmp <= 0;
+    if (compare[3] === '==') return cmp === 0;
+    if (compare[3] === '>') return cmp > 0;
+    if (compare[3] === '>=') return cmp >= 0;
+    if (compare[3] === '<') return cmp < 0;
+    throw new Error(`unparsed operator: ${compare[3]}`);
   });
   if (!matches) return 'noop';
   for (const assignment of source.matchAll(/ctx\._source\[params\.(\w+)\] = params\.(\w+);/g)) {
@@ -99,10 +109,10 @@ describe('Search same-host ownership', () => {
       (request) =>
         request.id === 'extend-job' && request.script.params.expectedLockUntil && request.script.params.lockUntil,
     );
-    expect(unlock?.script.source).toContain('ctx._source[params.lockUntilField] == params.expectedLockUntil');
+    expect(unlock?.script.source).toContain('ctx._source[params.lockUntilField].equals(params.expectedLockUntil)');
     expect(unlock?.script.params.expectedLockUntil).toBe(unlockAcquired);
     expect(unlock?.script.params.expectedLockUntil).not.toBe(unlockHeld);
-    expect(extend?.script.source).toContain('ctx._source[params.lockUntilField] == params.expectedLockUntil');
+    expect(extend?.script.source).toContain('ctx._source[params.lockUntilField].equals(params.expectedLockUntil)');
     expect(extend?.script.params.expectedLockUntil).toBe(extendAcquired);
     expect(extend?.script.params.expectedLockUntil).not.toBe(extendHeld);
   });

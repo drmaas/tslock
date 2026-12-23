@@ -10,21 +10,21 @@ import {
 
 describe('scripts', () => {
   it('LOCK_SCRIPT updates when expired and sets none otherwise', () => {
-    expect(LOCK_SCRIPT).toContain('ctx._source[params.lockUntilField] <= params.now');
+    expect(LOCK_SCRIPT).toContain('ctx._source[params.lockUntilField].compareTo(params.now) <= 0');
     expect(LOCK_SCRIPT).toContain("ctx.op = 'none'");
   });
 
   it('UNLOCK_SCRIPT sets lockUntil only when lockedBy and the stored deadline match', () => {
-    expect(UNLOCK_SCRIPT).toContain('ctx._source[params.lockedByField] == params.lockedBy');
-    expect(UNLOCK_SCRIPT).toContain('ctx._source[params.lockUntilField] == params.expectedLockUntil');
+    expect(UNLOCK_SCRIPT).toContain('ctx._source[params.lockedByField].equals(params.lockedBy)');
+    expect(UNLOCK_SCRIPT).toContain('ctx._source[params.lockUntilField].equals(params.expectedLockUntil)');
     expect(UNLOCK_SCRIPT).toContain('ctx._source[params.lockUntilField] = params.unlockTime');
     expect(UNLOCK_SCRIPT).toContain("ctx.op = 'none'");
   });
 
   it('EXTEND_SCRIPT requires lockedBy, the stored deadline, and an active lockUntil', () => {
-    expect(EXTEND_SCRIPT).toContain('ctx._source[params.lockedByField] == params.lockedBy');
-    expect(EXTEND_SCRIPT).toContain('ctx._source[params.lockUntilField] == params.expectedLockUntil');
-    expect(EXTEND_SCRIPT).toContain('ctx._source[params.lockUntilField] > params.now');
+    expect(EXTEND_SCRIPT).toContain('ctx._source[params.lockedByField].equals(params.lockedBy)');
+    expect(EXTEND_SCRIPT).toContain('ctx._source[params.lockUntilField].equals(params.expectedLockUntil)');
+    expect(EXTEND_SCRIPT).toContain('ctx._source[params.lockUntilField].compareTo(params.now) > 0');
     expect(EXTEND_SCRIPT).toContain("ctx.op = 'none'");
   });
 });
